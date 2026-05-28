@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>lunarlanding.page</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Cinzel:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #080810;
+    color: #c8c4b8;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+    animation: twinkle var(--d, 3s) ease-in-out infinite;
+    opacity: var(--o, 0.4);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: var(--o, 0.4); }
+    50% { opacity: calc(var(--o, 0.4) * 0.3); }
+  }
+  .container {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.5rem;
+    padding: 3rem 2rem;
+    text-align: center;
+  }
+  .moon-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+  }
+  canvas#moon {
+    border-radius: 50%;
+    display: block;
+  }
+  .moon-glow {
+    position: absolute;
+    inset: -30px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(200,190,160,0.07) 0%, transparent 70%);
+    animation: glow 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes glow {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
+  }
+  .phase-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    font-weight: 300;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: #d4cfc3;
+  }
+  .stats {
+    display: flex;
+    gap: 3rem;
+    align-items: center;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .stat-value {
+    font-size: 1.8rem;
+    font-weight: 300;
+    color: #e8e4d8;
+    letter-spacing: 0.05em;
+  }
+  .stat-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #7a7770;
+    font-family: 'Cinzel', serif;
+  }
+  .divider {
+    width: 0.5px;
+    height: 40px;
+    background: #2a2a35;
+  }
+  .date-line {
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    color: #5a5750;
+    font-style: italic;
+  }
+  .wordmark {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.5em;
+    color: #3a3835;
+    text-transform: uppercase;
+    margin-top: 2rem;
+  }
+
+  /* ── Monogram ── */
+  /* To add your logo: drop a PNG with transparent bg into the same folder,
+     then uncomment the block below and update the src path.
+
+  .monogram {
+    width: 64px;
+    height: 64px;
+    opacity: 0.55;
+    margin-bottom: -1rem;
+  }
+  */
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<!-- Uncomment when your monogram is ready:
+<img class="monogram" src="ac-monogram.png" alt="Ash Creighton">
+-->
+
+<div class="container">
+  <div class="moon-wrap">
+    <canvas id="moon" width="220" height="220"></canvas>
+    <div class="moon-glow"></div>
+  </div>
+  <div class="phase-name" id="phaseName">—</div>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-value" id="illum">—</div>
+      <div class="stat-label">Illuminated</div>
+    </div>
+    <div class="divider"></div>
+    <div class="stat">
+      <div class="stat-value" id="age">—</div>
+      <div class="stat-label">Days old</div>
+    </div>
+    <div class="divider"></div>
+    <div class="stat">
+      <div class="stat-value" id="nextPhase">—</div>
+      <div class="stat-label">Days to full</div>
+    </div>
+  </div>
+  <div class="date-line" id="dateLine"></div>
+  <div class="wordmark">lunarlanding.page</div>
+</div>
+
+<script>
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 120; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const size = Math.random() * 2 + 0.5;
+  const opacity = Math.random() * 0.5 + 0.1;
+  const delay = Math.random() * 4;
+  const dur = Math.random() * 3 + 2;
+  s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--o:${opacity};--d:${dur}s;animation-delay:${delay}s`;
+  starsEl.appendChild(s);
+}
+
+function getMoonPhase(date) {
+  const known = new Date(2000, 0, 6, 18, 14, 0);
+  const LUNAR = 29.530588853;
+  const diff = (date - known) / (1000 * 60 * 60 * 24);
+  let age = ((diff % LUNAR) + LUNAR) % LUNAR;
+  const illum = (1 - Math.cos((age / LUNAR) * 2 * Math.PI)) / 2;
+  return { age, illum };
+}
+
+function getPhaseName(age) {
+  if (age < 1.85) return 'New Moon';
+  if (age < 5.53) return 'Waxing Crescent';
+  if (age < 9.22) return 'First Quarter';
+  if (age < 12.91) return 'Waxing Gibbous';
+  if (age < 16.61) return 'Full Moon';
+  if (age < 20.30) return 'Waning Gibbous';
+  if (age < 23.99) return 'Last Quarter';
+  if (age < 27.68) return 'Waning Crescent';
+  return 'New Moon';
+}
+
+function getDaysToFull(age) {
+  const fullDay = 29.530588853 / 2;
+  let d = fullDay - age;
+  if (d < 0) d += 29.530588853;
+  return Math.round(d);
+}
+
+function drawMoon(canvas, age, illum) {
+  const ctx = canvas.getContext('2d');
+  const L = 29.530588853;
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, r = W/2 - 4;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const waxing = age < L/2;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.clip();
+
+  ctx.fillStyle = '#12121c';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#e8e2cc';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.fill();
+
+  const termX = (1 - 2*illum) * r;
+
+  ctx.fillStyle = '#12121c';
+  ctx.beginPath();
+
+  if (waxing) {
+    ctx.arc(cx, cy, r, Math.PI/2, -Math.PI/2, false);
+    ctx.bezierCurveTo(cx + termX, cy - r, cx + termX, cy + r, cx, cy + r);
+  } else {
+    ctx.arc(cx, cy, r, -Math.PI/2, Math.PI/2, false);
+    ctx.bezierCurveTo(cx + termX, cy + r, cx + termX, cy - r, cx, cy - r);
+  }
+
+  ctx.fill();
+
+  const grd = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, 0, cx, cy, r);
+  grd.addColorStop(0, 'rgba(255,255,230,0.08)');
+  grd.addColorStop(1, 'rgba(0,0,0,0.3)');
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function update() {
+  const now = new Date();
+  const { age, illum } = getMoonPhase(now);
+
+  drawMoon(document.getElementById('moon'), age, illum);
+
+  document.getElementById('phaseName').textContent = getPhaseName(age);
+  document.getElementById('illum').textContent = Math.round(illum * 100) + '%';
+  document.getElementById('age').textContent = age.toFixed(1);
+
+  const daysToFull = getDaysToFull(age);
+  document.getElementById('nextPhase').textContent = daysToFull === 0 ? 'Tonight' : daysToFull;
+
+  document.getElementById('dateLine').textContent = now.toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+}
+
+update();
+</script>
+</body>
+</html>
